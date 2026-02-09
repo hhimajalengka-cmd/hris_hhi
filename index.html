@@ -1,0 +1,964 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, Calendar, CheckSquare, Briefcase, DollarSign, 
+  Settings, LogOut, UserPlus, FileText, Clock, 
+  AlertTriangle, Upload, User, Menu, X, Save, 
+  Download, RefreshCw, Trash2, Edit, Printer, Send
+} from 'lucide-react';
+
+// --- MOCK DATA & INITIAL STATE ---
+
+const INITIAL_USERS = [
+  { id: 1, username: 'admin', password: '123', role: 'admin', name: 'Super Admin', photo: null },
+  { id: 2, username: 'budi', password: '123', role: 'karyawan', name: 'Budi Santoso', nik: 'K001', jabatan: 'Staff IT', divisi: 'Teknologi', joinDate: '2023-01-01', contractEnd: '2025-01-01', type: 'Kontrak', salary: 5000000, photo: null },
+  { id: 3, username: 'siti', password: '123', role: 'pelamar', name: 'Siti Aminah', education: 'S1 Akuntansi', photo: null }
+];
+
+const INITIAL_ATTENDANCE = [
+  { id: 1, username: 'budi', date: '2023-10-25', timeIn: '08:00', timeOut: '17:00', status: 'Hadir' },
+  { id: 2, username: 'budi', date: '2023-10-26', timeIn: '08:05', timeOut: '17:10', status: 'Hadir' },
+];
+
+const INITIAL_VACANCIES = [
+  { id: 1, title: 'Staff IT Support', department: 'IT', status: 'Open', description: 'Menguasai Hardware dan Jaringan' },
+  { id: 2, title: 'Marketing Executive', department: 'Marketing', status: 'Open', description: 'Berpengalaman minimal 1 tahun' },
+];
+
+const INITIAL_LEAVES = [
+  { id: 1, username: 'budi', type: 'Sakit', reason: 'Demam tinggi', date: '2023-10-20', status: 'Pending', doc: 'surat_dokter.jpg' }
+];
+
+const INITIAL_KPI = [
+  { id: 1, username: 'budi', period: 'Oktober 2023', score: 85, note: 'Kinerja Bagus', warnings: [] }
+];
+
+const INITIAL_PAYROLL = [
+  { id: 1, username: 'budi', period: 'Oktober 2023', basic: 5000000, allowance: 500000, deduction: 100000, total: 5400000 }
+];
+
+// --- COMPONENTS ---
+
+// 1. Clock Component
+const RealtimeClock = () => {
+  const [date, setDate] = useState(new Date());
+  
+  useEffect(() => {
+    const timer = setInterval(() => setDate(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="flex flex-col items-end text-sm text-gray-600">
+      <div className="font-bold text-gray-800">{date.toLocaleTimeString('id-ID')}</div>
+      <div>{date.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+    </div>
+  );
+};
+
+// 2. Main App Component
+export default function App() {
+  // Global State
+  const [users, setUsers] = useState(INITIAL_USERS);
+  const [currentUser, setCurrentUser] = useState(null); // Object user yang sedang login
+  const [activeMenu, setActiveMenu] = useState('dashboard');
+  
+  // Data States (Simulasi Database)
+  const [attendance, setAttendance] = useState(INITIAL_ATTENDANCE);
+  const [vacancies, setVacancies] = useState(INITIAL_VACANCIES);
+  const [leaves, setLeaves] = useState(INITIAL_LEAVES);
+  const [kpiData, setKpiData] = useState(INITIAL_KPI);
+  const [payrolls, setPayrolls] = useState(INITIAL_PAYROLL);
+
+  // Login Form State
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  const [registerForm, setRegisterForm] = useState({
+    name: '', gender: 'L', birthPlace: '', birthDate: '', religion: 'Islam',
+    address: '', education: '', experience: '', phone: '', email: '', username: '', password: ''
+  });
+  const [isRegistering, setIsRegistering] = useState(false);
+
+  // --- HANDLERS ---
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    const user = users.find(u => u.username === loginForm.username && u.password === loginForm.password);
+    if (user) {
+      setCurrentUser(user);
+      setActiveMenu('dashboard');
+      // Reset form
+      setLoginForm({ username: '', password: '' });
+    } else {
+      alert("Username atau password salah!");
+    }
+  };
+
+  const handleRegister = (e) => {
+    e.preventDefault();
+    const newUser = {
+      id: users.length + 1,
+      role: 'pelamar',
+      ...registerForm
+    };
+    setUsers([...users, newUser]);
+    alert("Pendaftaran Berhasil! Silakan Login.");
+    setIsRegistering(false);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setActiveMenu('dashboard');
+  };
+
+  // --- RENDER HELPERS ---
+
+  if (!currentUser) {
+    if (isRegistering) {
+      return (
+        <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+          <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
+            <h2 className="text-2xl font-bold mb-6 text-center text-blue-800">Pendaftaran Pelamar HRIS HHI</h2>
+            <form onSubmit={handleRegister} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input required type="text" placeholder="Nama Lengkap" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, name: e.target.value})} />
+              <select className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, gender: e.target.value})}>
+                <option value="L">Laki-laki</option>
+                <option value="P">Perempuan</option>
+              </select>
+              <input required type="text" placeholder="Tempat Lahir" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, birthPlace: e.target.value})} />
+              <input required type="date" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, birthDate: e.target.value})} />
+              <select className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, religion: e.target.value})}>
+                <option value="Islam">Islam</option>
+                <option value="Kristen">Kristen</option>
+                <option value="Katolik">Katolik</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Buddha">Buddha</option>
+                <option value="Konghucu">Konghucu</option>
+              </select>
+              <input required type="text" placeholder="Alamat Lengkap" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, address: e.target.value})} />
+              <input required type="text" placeholder="Pendidikan Terakhir" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, education: e.target.value})} />
+              <textarea placeholder="Pengalaman Kerja" className="p-2 border rounded md:col-span-2" onChange={e => setRegisterForm({...registerForm, experience: e.target.value})} />
+              <input required type="tel" placeholder="No Handphone" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, phone: e.target.value})} />
+              <input required type="email" placeholder="Email" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, email: e.target.value})} />
+              <div className="md:col-span-2 mt-4 border-t pt-4">
+                <p className="text-sm font-semibold mb-2">Buat Akun Login</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <input required type="text" placeholder="Username" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, username: e.target.value})} />
+                  <input required type="password" placeholder="Password" className="p-2 border rounded" onChange={e => setRegisterForm({...registerForm, password: e.target.value})} />
+                </div>
+              </div>
+              <div className="md:col-span-2 flex gap-2 mt-4">
+                <button type="button" onClick={() => setIsRegistering(false)} className="w-1/2 p-2 text-gray-600 hover:bg-gray-200 rounded">Batal</button>
+                <button type="submit" className="w-1/2 p-2 bg-blue-600 text-white rounded hover:bg-blue-700">Daftar Sekarang</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen bg-blue-50 flex items-center justify-center p-4">
+        <div className="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-extrabold text-blue-900">HRIS HHI</h1>
+            <p className="text-gray-500">Human Resource Information System</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Username</label>
+              <input 
+                type="text" 
+                required
+                className="mt-1 block w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                value={loginForm.username}
+                onChange={(e) => setLoginForm({...loginForm, username: e.target.value})}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Password</label>
+              <input 
+                type="password" 
+                required
+                className="mt-1 block w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                value={loginForm.password}
+                onChange={(e) => setLoginForm({...loginForm, password: e.target.value})}
+              />
+            </div>
+            <button type="submit" className="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-700 hover:bg-blue-800">
+              LOGIN
+            </button>
+          </form>
+          <div className="mt-4 text-center">
+            <p className="text-sm text-gray-600">Belum punya akun?</p>
+            <button onClick={() => setIsRegistering(true)} className="text-sm font-medium text-blue-600 hover:text-blue-500">
+              Daftar sebagai Pelamar
+            </button>
+          </div>
+          <div className="mt-8 pt-4 border-t text-xs text-gray-400 text-center">
+            <p>Demo Accounts:</p>
+            <p>Admin: admin / 123</p>
+            <p>Karyawan: budi / 123</p>
+            <p>Pelamar: siti / 123</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex bg-gray-50 font-sans">
+      {/* Sidebar */}
+      <Sidebar 
+        role={currentUser.role} 
+        activeMenu={activeMenu} 
+        setActiveMenu={setActiveMenu} 
+      />
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <header className="bg-white shadow-sm z-10 p-4 flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <h2 className="text-xl font-bold text-gray-800 uppercase hidden md:block">{activeMenu.replace('-', ' ')}</h2>
+          </div>
+          
+          <div className="flex items-center gap-6">
+            <RealtimeClock />
+            <div className="flex items-center gap-3 border-l pl-4">
+              <div className="text-right hidden sm:block">
+                <p className="font-semibold text-gray-800">{currentUser.name}</p>
+                <p className="text-xs text-gray-500 uppercase">{currentUser.role}</p>
+              </div>
+              <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold overflow-hidden">
+                {currentUser.photo ? <img src={currentUser.photo} alt="User" className="w-full h-full object-cover"/> : <User size={20} />}
+              </div>
+              <button onClick={handleLogout} className="p-2 text-red-500 hover:bg-red-50 rounded-full" title="Logout">
+                <LogOut size={20} />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Dynamic Body Content */}
+        <main className="flex-1 overflow-y-auto p-6">
+          {currentUser.role === 'admin' && <AdminDashboard activeMenu={activeMenu} users={users} setUsers={setUsers} attendance={attendance} setAttendance={setAttendance} kpiData={kpiData} setKpiData={setKpiData} leaves={leaves} setLeaves={setLeaves} vacancies={vacancies} setVacancies={setVacancies} payrolls={payrolls} setPayrolls={setPayrolls} />}
+          {currentUser.role === 'karyawan' && <EmployeeDashboard activeMenu={activeMenu} currentUser={currentUser} attendance={attendance} leaves={leaves} setLeaves={setLeaves} payrolls={payrolls} kpiData={kpiData} users={users} setUsers={setUsers} />}
+          {currentUser.role === 'pelamar' && <ApplicantDashboard activeMenu={activeMenu} currentUser={currentUser} vacancies={vacancies} users={users} setUsers={setUsers} />}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// --- SUB COMPONENTS (SIDEBAR) ---
+
+const Sidebar = ({ role, activeMenu, setActiveMenu }) => {
+  const menuItems = {
+    admin: [
+      { id: 'dashboard', label: 'Dashboard', icon: <Users size={20} /> },
+      { id: 'karyawan', label: 'Data Karyawan', icon: <Briefcase size={20} /> },
+      { id: 'absensi', label: 'Absensi & Finger', icon: <Clock size={20} /> },
+      { id: 'kpi', label: 'KPI & SP', icon: <CheckSquare size={20} /> },
+      { id: 'approval', label: 'Approve Izin', icon: <FileText size={20} /> },
+      { id: 'lowongan', label: 'Lowongan Kerja', icon: <UserPlus size={20} /> },
+      { id: 'payroll', label: 'Payroll & Slip', icon: <DollarSign size={20} /> },
+      { id: 'setting', label: 'Setting Perusahaan', icon: <Settings size={20} /> },
+    ],
+    karyawan: [
+      { id: 'dashboard', label: 'Dashboard', icon: <Users size={20} /> },
+      { id: 'absensi', label: 'Riwayat Absensi', icon: <Clock size={20} /> },
+      { id: 'lembur', label: 'Data Lembur', icon: <Briefcase size={20} /> },
+      { id: 'izin', label: 'Permohonan Izin', icon: <FileText size={20} /> },
+      { id: 'slip', label: 'Slip Gaji', icon: <DollarSign size={20} /> },
+      { id: 'kpi', label: 'KPI Saya', icon: <CheckSquare size={20} /> },
+      { id: 'laporan', label: 'Laporan Custom', icon: <FileText size={20} /> },
+      { id: 'setting', label: 'Setting Profil', icon: <Settings size={20} /> },
+    ],
+    pelamar: [
+      { id: 'dashboard', label: 'Lowongan Aktif', icon: <Briefcase size={20} /> },
+      { id: 'profil', label: 'Edit Profil', icon: <User size={20} /> },
+    ]
+  };
+
+  return (
+    <div className="w-64 bg-blue-900 text-white flex flex-col hidden md:flex">
+      <div className="p-6 border-b border-blue-800">
+        <h1 className="text-2xl font-bold tracking-wider">HRIS HHI</h1>
+      </div>
+      <nav className="flex-1 p-4 space-y-2">
+        {menuItems[role].map(item => (
+          <button
+            key={item.id}
+            onClick={() => setActiveMenu(item.id)}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+              activeMenu === item.id ? 'bg-blue-700 text-white shadow-lg' : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            {item.icon}
+            <span className="font-medium">{item.label}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="p-4 border-t border-blue-800 text-xs text-blue-300 text-center">
+        &copy; 2026 HRIS HHI System
+      </div>
+    </div>
+  );
+};
+
+// --- ROLE DASHBOARDS ---
+
+// 1. ADMIN DASHBOARD LOGIC
+const AdminDashboard = ({ activeMenu, users, setUsers, attendance, setAttendance, kpiData, setKpiData, leaves, setLeaves, vacancies, setVacancies, payrolls, setPayrolls }) => {
+  const [newEmp, setNewEmp] = useState({ name: '', nik: '', username: '', password: '', role: 'karyawan', jabatan: '', divisi: '', joinDate: '', type: 'Tetap', salary: 0 });
+  const [showAddEmp, setShowAddEmp] = useState(false);
+  
+  // KPI & Payroll States
+  const [showAddKpi, setShowAddKpi] = useState(false);
+  const [newKpi, setNewKpi] = useState({ username: '', period: '', score: '', note: '' });
+  const [editingPayroll, setEditingPayroll] = useState(null);
+  
+  // Setting States
+  const [companySettings, setCompanySettings] = useState({ name: 'HHI Company', shiftStart: '08:00', shiftEnd: '17:00', address: 'Jl. Industri No. 1' });
+
+  const handleAddEmployee = (e) => {
+    e.preventDefault();
+    setUsers([...users, { id: users.length + 1, ...newEmp }]);
+    setShowAddEmp(false);
+    alert('Karyawan berhasil ditambahkan');
+  };
+
+  const deleteUser = (id) => {
+    if(confirm('Hapus user ini?')) setUsers(users.filter(u => u.id !== id));
+  };
+  
+  // KPI Functions
+  const handleAddKpi = (e) => {
+    e.preventDefault();
+    setKpiData([...kpiData, { id: kpiData.length + 1, ...newKpi, warnings: [] }]);
+    setShowAddKpi(false);
+    alert('Data KPI Disimpan');
+  };
+
+  const addWarningLetter = (kpiId) => {
+    const reason = prompt("Masukkan alasan Surat Peringatan (SP):");
+    if(reason) {
+      setKpiData(kpiData.map(k => k.id === kpiId ? {...k, warnings: [...k.warnings, {date: new Date().toLocaleDateString(), reason}]} : k));
+    }
+  };
+
+  // Payroll Functions
+  const generatePayroll = () => {
+    const newPayrolls = users.filter(u => u.role === 'karyawan').map(u => ({
+      id: Math.random(),
+      username: u.username,
+      period: new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' }),
+      basic: parseInt(u.salary) || 0,
+      allowance: 500000, // Default allowance
+      deduction: 0,
+      total: (parseInt(u.salary) || 0) + 500000
+    }));
+    setPayrolls([...payrolls, ...newPayrolls]);
+    alert('Payroll bulan ini berhasil digenerate untuk semua karyawan!');
+  };
+  
+  const updatePayroll = (id, field, value) => {
+    setPayrolls(payrolls.map(p => {
+      if(p.id === id) {
+        const updated = { ...p, [field]: parseInt(value) || 0 };
+        updated.total = updated.basic + updated.allowance - updated.deduction;
+        return updated;
+      }
+      return p;
+    }));
+  };
+
+  // Views based on menu
+  if (activeMenu === 'dashboard') return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="bg-white p-6 rounded-xl shadow border-l-4 border-blue-500">
+        <h3 className="text-gray-500 text-sm font-bold uppercase">Total Karyawan</h3>
+        <p className="text-3xl font-bold text-gray-800">{users.filter(u => u.role === 'karyawan').length}</p>
+      </div>
+      <div className="bg-white p-6 rounded-xl shadow border-l-4 border-green-500">
+        <h3 className="text-gray-500 text-sm font-bold uppercase">Pelamar</h3>
+        <p className="text-3xl font-bold text-gray-800">{users.filter(u => u.role === 'pelamar').length}</p>
+      </div>
+      <div className="bg-white p-6 rounded-xl shadow border-l-4 border-orange-500">
+        <h3 className="text-gray-500 text-sm font-bold uppercase">Permohonan Izin</h3>
+        <p className="text-3xl font-bold text-gray-800">{leaves.filter(l => l.status === 'Pending').length}</p>
+      </div>
+    </div>
+  );
+
+  if (activeMenu === 'karyawan') return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <div className="flex justify-between mb-6">
+        <h2 className="text-xl font-bold">Database Karyawan</h2>
+        <div className="flex gap-2">
+          <button className="flex items-center gap-2 bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700"><Upload size={16}/> Import Excel</button>
+          <button className="flex items-center gap-2 bg-gray-600 text-white px-3 py-2 rounded hover:bg-gray-700"><Download size={16}/> Export</button>
+          <button onClick={() => setShowAddEmp(!showAddEmp)} className="flex items-center gap-2 bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700"><UserPlus size={16}/> Tambah Karyawan</button>
+        </div>
+      </div>
+      
+      {showAddEmp && (
+        <form onSubmit={handleAddEmployee} className="bg-gray-50 p-4 rounded mb-6 border border-gray-200 grid grid-cols-2 gap-4">
+          <input required placeholder="Nama" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, name: e.target.value})} />
+          <input required placeholder="NIK" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, nik: e.target.value})} />
+          <input required placeholder="Username" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, username: e.target.value})} />
+          <input required placeholder="Password" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, password: e.target.value})} />
+          <input placeholder="Jabatan" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, jabatan: e.target.value})} />
+          <input placeholder="Divisi" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, divisi: e.target.value})} />
+          <select className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, type: e.target.value})}>
+            <option value="Tetap">Tetap</option>
+            <option value="Kontrak">Kontrak</option>
+            <option value="Harian">Harian</option>
+          </select>
+          <input type="number" placeholder="Gaji Pokok" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, salary: e.target.value})} />
+          <input type="date" placeholder="Tanggal Masuk" className="p-2 border rounded" onChange={e => setNewEmp({...newEmp, joinDate: e.target.value})} />
+          <div className="col-span-2">
+            <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded">Simpan Data</button>
+          </div>
+        </form>
+      )}
+
+      <table className="w-full text-left text-sm">
+        <thead className="bg-gray-100 uppercase text-gray-600">
+          <tr>
+            <th className="p-3">Nama</th>
+            <th className="p-3">NIK</th>
+            <th className="p-3">Jabatan</th>
+            <th className="p-3">Status</th>
+            <th className="p-3">Kontrak</th>
+            <th className="p-3">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.filter(u => u.role === 'karyawan').map(user => (
+            <tr key={user.id} className="border-b hover:bg-gray-50">
+              <td className="p-3 font-medium">{user.name}</td>
+              <td className="p-3">{user.nik}</td>
+              <td className="p-3">{user.jabatan}</td>
+              <td className="p-3"><span className="px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs">{user.type}</span></td>
+              <td className="p-3">{user.contractEnd || '-'}</td>
+              <td className="p-3 flex gap-2">
+                <button className="text-blue-500 hover:text-blue-700"><Edit size={16}/></button>
+                <button onClick={() => deleteUser(user.id)} className="text-red-500 hover:text-red-700"><Trash2 size={16}/></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  if (activeMenu === 'absensi') return (
+    <div className="bg-white rounded-xl shadow p-6">
+       <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-bold">Database Absensi Realtime</h2>
+        <div className="flex gap-2">
+           <button onClick={() => alert('Menghubungkan ke Mesin Fingerprint... Terhubung!')} className="flex items-center gap-2 bg-purple-600 text-white px-3 py-2 rounded hover:bg-purple-700"><RefreshCw size={16}/> Sinkron Fingerprint</button>
+           <button className="flex items-center gap-2 bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700">Input Manual</button>
+        </div>
+      </div>
+      <table className="w-full text-left text-sm">
+        <thead className="bg-gray-100 uppercase text-gray-600">
+          <tr>
+            <th className="p-3">Tanggal</th>
+            <th className="p-3">Nama User</th>
+            <th className="p-3">Jam Masuk</th>
+            <th className="p-3">Jam Pulang</th>
+            <th className="p-3">Status</th>
+            <th className="p-3">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {attendance.map((att, idx) => (
+            <tr key={idx} className="border-b">
+              <td className="p-3">{att.date}</td>
+              <td className="p-3">{users.find(u => u.username === att.username)?.name || att.username}</td>
+              <td className="p-3 text-green-600">{att.timeIn}</td>
+              <td className="p-3 text-red-600">{att.timeOut}</td>
+              <td className="p-3">{att.status}</td>
+              <td className="p-3 flex gap-2">
+                 <button className="text-gray-500 hover:text-blue-600">Edit</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  if (activeMenu === 'kpi') return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-bold">Performance Indicator (KPI)</h2>
+        <button onClick={() => setShowAddKpi(!showAddKpi)} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+          + Tambah Penilaian
+        </button>
+      </div>
+
+      {showAddKpi && (
+        <form onSubmit={handleAddKpi} className="bg-gray-50 p-4 rounded mb-6 border border-gray-200">
+          <div className="grid grid-cols-2 gap-4">
+             <select required className="p-2 border rounded" onChange={e => setNewKpi({...newKpi, username: e.target.value})}>
+               <option value="">Pilih Karyawan</option>
+               {users.filter(u => u.role === 'karyawan').map(u => (
+                 <option key={u.id} value={u.username}>{u.name}</option>
+               ))}
+             </select>
+             <input required placeholder="Periode (Contoh: Oktober 2023)" className="p-2 border rounded" onChange={e => setNewKpi({...newKpi, period: e.target.value})} />
+             <input type="number" required placeholder="Nilai (0-100)" className="p-2 border rounded" onChange={e => setNewKpi({...newKpi, score: e.target.value})} />
+             <input required placeholder="Keterangan / Catatan" className="p-2 border rounded" onChange={e => setNewKpi({...newKpi, note: e.target.value})} />
+          </div>
+          <button type="submit" className="mt-4 bg-green-600 text-white px-4 py-2 rounded">Simpan KPI</button>
+        </form>
+      )}
+
+      <table className="w-full text-left text-sm">
+        <thead className="bg-gray-100 uppercase text-gray-600">
+          <tr>
+            <th className="p-3">Nama Karyawan</th>
+            <th className="p-3">Periode</th>
+            <th className="p-3">Nilai</th>
+            <th className="p-3">Keterangan</th>
+            <th className="p-3">SP / Peringatan</th>
+            <th className="p-3">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {kpiData.map((k, idx) => (
+            <tr key={idx} className="border-b">
+              <td className="p-3 font-medium">{users.find(u => u.username === k.username)?.name || k.username}</td>
+              <td className="p-3">{k.period}</td>
+              <td className="p-3"><span className={`font-bold px-2 py-1 rounded ${k.score >= 80 ? 'bg-green-100 text-green-800' : k.score >= 60 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>{k.score}</span></td>
+              <td className="p-3">{k.note}</td>
+              <td className="p-3">
+                {k.warnings.length > 0 ? k.warnings.map((w, i) => (
+                  <div key={i} className="text-xs text-red-600">• {w.reason} ({w.date})</div>
+                )) : <span className="text-gray-400">-</span>}
+              </td>
+              <td className="p-3 flex gap-2">
+                <button onClick={() => addWarningLetter(k.id)} className="text-orange-500 hover:text-orange-700 flex items-center gap-1" title="Beri Peringatan">
+                  <AlertTriangle size={16}/> SP
+                </button>
+                <button className="text-red-500 hover:text-red-700"><Trash2 size={16}/></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  if (activeMenu === 'approval') return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <h2 className="text-xl font-bold mb-6">Approval Izin Karyawan</h2>
+      <div className="space-y-4">
+        {leaves.map((leave, idx) => (
+          <div key={idx} className="border rounded-lg p-4 flex justify-between items-center bg-gray-50">
+            <div>
+              <p className="font-bold text-lg">{users.find(u => u.username === leave.username)?.name}</p>
+              <p className="text-gray-600">{leave.type} - {leave.date}</p>
+              <p className="text-sm text-gray-500 italic">"{leave.reason}"</p>
+              <span className={`text-xs px-2 py-1 rounded mt-2 inline-block ${leave.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' : leave.status === 'Diterima' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{leave.status}</span>
+            </div>
+            {leave.status === 'Pending' && (
+              <div className="flex gap-2">
+                <button onClick={() => {
+                  const newLeaves = [...leaves];
+                  newLeaves[idx].status = 'Diterima';
+                  setLeaves(newLeaves);
+                }} className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Terima</button>
+                <button onClick={() => {
+                  const newLeaves = [...leaves];
+                  newLeaves[idx].status = 'Ditolak';
+                  setLeaves(newLeaves);
+                }} className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Tolak</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (activeMenu === 'lowongan') return (
+    <div className="bg-white rounded-xl shadow p-6">
+       <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-bold">Kelola Lowongan & Pelamar</h2>
+        <button className="bg-blue-600 text-white px-4 py-2 rounded">Tambah Lowongan</button>
+      </div>
+      
+      <div className="mb-8">
+        <h3 className="font-bold text-gray-600 mb-2 border-b pb-2">Lowongan Aktif</h3>
+        {vacancies.map(job => (
+          <div key={job.id} className="flex justify-between items-center p-3 border-b hover:bg-gray-50">
+            <div>
+              <p className="font-bold">{job.title}</p>
+              <p className="text-sm text-gray-500">{job.department}</p>
+            </div>
+            <div className="flex gap-2">
+               <button className="text-blue-500">Edit</button>
+               <button className="text-red-500">Hapus</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <h3 className="font-bold text-gray-600 mb-2 border-b pb-2">Database Pelamar</h3>
+        <table className="w-full text-sm">
+           <thead>
+             <tr className="text-left text-gray-500"><th>Nama</th><th>Pendidikan</th><th>Email</th><th>Aksi</th></tr>
+           </thead>
+           <tbody>
+             {users.filter(u => u.role === 'pelamar').map(u => (
+               <tr key={u.id} className="border-b">
+                 <td className="p-2 font-medium">{u.name}</td>
+                 <td className="p-2">{u.education || '-'}</td>
+                 <td className="p-2">{u.email || '-'}</td>
+                 <td className="p-2"><button onClick={() => deleteUser(u.id)} className="text-red-500"><Trash2 size={16}/></button></td>
+               </tr>
+             ))}
+           </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  if (activeMenu === 'payroll') return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-bold">Penggajian (Payroll)</h2>
+        <button onClick={generatePayroll} className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 flex items-center gap-2">
+          <RefreshCw size={16}/> Generate Bulan Ini
+        </button>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-100 uppercase text-gray-600">
+            <tr>
+              <th className="p-3">Periode</th>
+              <th className="p-3">Nama Karyawan</th>
+              <th className="p-3 text-right">Gaji Pokok</th>
+              <th className="p-3 text-right">Tunjangan</th>
+              <th className="p-3 text-right">Potongan</th>
+              <th className="p-3 text-right font-bold">Total</th>
+              <th className="p-3 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {payrolls.map((p, idx) => (
+              <tr key={idx} className="border-b hover:bg-gray-50">
+                <td className="p-3">{p.period}</td>
+                <td className="p-3 font-medium">{users.find(u => u.username === p.username)?.name || p.username}</td>
+                <td className="p-3 text-right">
+                   {editingPayroll === p.id ? 
+                     <input type="number" className="w-24 p-1 border rounded text-right" value={p.basic} onChange={e => updatePayroll(p.id, 'basic', e.target.value)} /> : 
+                     p.basic.toLocaleString()}
+                </td>
+                <td className="p-3 text-right text-green-600">
+                   {editingPayroll === p.id ? 
+                     <input type="number" className="w-24 p-1 border rounded text-right" value={p.allowance} onChange={e => updatePayroll(p.id, 'allowance', e.target.value)} /> : 
+                     `+ ${p.allowance.toLocaleString()}`}
+                </td>
+                <td className="p-3 text-right text-red-600">
+                   {editingPayroll === p.id ? 
+                     <input type="number" className="w-24 p-1 border rounded text-right" value={p.deduction} onChange={e => updatePayroll(p.id, 'deduction', e.target.value)} /> : 
+                     `- ${p.deduction.toLocaleString()}`}
+                </td>
+                <td className="p-3 text-right font-bold text-blue-800">{p.total.toLocaleString()}</td>
+                <td className="p-3 flex justify-center gap-2">
+                  {editingPayroll === p.id ? (
+                     <button onClick={() => setEditingPayroll(null)} className="text-green-600 hover:text-green-800"><Save size={18}/></button>
+                  ) : (
+                     <button onClick={() => setEditingPayroll(p.id)} className="text-blue-500 hover:text-blue-700"><Edit size={18}/></button>
+                  )}
+                  <button onClick={() => alert(`Slip gaji dikirim ke ${p.username}`)} className="text-gray-600 hover:text-gray-800" title="Kirim Slip"><Send size={18}/></button>
+                  <button onClick={() => alert('Print Slip PDF')} className="text-gray-600 hover:text-gray-800" title="Print PDF"><Printer size={18}/></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  if (activeMenu === 'setting') return (
+    <div className="bg-white rounded-xl shadow p-6 max-w-4xl">
+      <h2 className="text-xl font-bold mb-6">Pengaturan Sistem HRIS</h2>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Company Settings */}
+        <div className="space-y-4">
+          <h3 className="font-bold text-gray-600 border-b pb-2">Data Perusahaan & Shift</h3>
+          <div>
+            <label className="block text-sm text-gray-600">Nama Perusahaan</label>
+            <input type="text" className="w-full p-2 border rounded" value={companySettings.name} onChange={e => setCompanySettings({...companySettings, name: e.target.value})} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm text-gray-600">Shift Masuk</label>
+              <input type="time" className="w-full p-2 border rounded" value={companySettings.shiftStart} onChange={e => setCompanySettings({...companySettings, shiftStart: e.target.value})} />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-600">Shift Pulang</label>
+              <input type="time" className="w-full p-2 border rounded" value={companySettings.shiftEnd} onChange={e => setCompanySettings({...companySettings, shiftEnd: e.target.value})} />
+            </div>
+          </div>
+          <div>
+             <label className="block text-sm text-gray-600">Alamat Kantor</label>
+             <textarea className="w-full p-2 border rounded" value={companySettings.address} onChange={e => setCompanySettings({...companySettings, address: e.target.value})}></textarea>
+          </div>
+          <button onClick={() => alert('Data Perusahaan Disimpan')} className="bg-blue-600 text-white px-4 py-2 rounded">Simpan Data Perusahaan</button>
+        </div>
+
+        {/* Account Settings */}
+        <div className="space-y-4">
+           <h3 className="font-bold text-gray-600 border-b pb-2">Akun Admin</h3>
+           <div className="flex items-center gap-4 mb-4">
+              <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center text-gray-500">
+                <User size={32} />
+              </div>
+              <button className="text-blue-600 text-sm hover:underline">Ubah Foto</button>
+           </div>
+           <div>
+            <label className="block text-sm text-gray-600">Username</label>
+            <input type="text" className="w-full p-2 border rounded bg-gray-100" value="admin" readOnly />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-600">Password Baru</label>
+            <input type="password" placeholder="******" className="w-full p-2 border rounded" />
+          </div>
+          <button onClick={() => alert('Akun Admin Diupdate')} className="bg-green-600 text-white px-4 py-2 rounded">Update Akun</button>
+        </div>
+      </div>
+    </div>
+  );
+  
+  // Default fallback for other menus
+  return (
+    <div className="bg-white p-10 text-center rounded-xl shadow">
+      <h2 className="text-2xl font-bold text-gray-300 mb-2">Menu {activeMenu}</h2>
+      <p className="text-gray-400">Fitur ini tersedia dalam versi lengkap.</p>
+    </div>
+  );
+};
+
+// 2. EMPLOYEE DASHBOARD LOGIC
+const EmployeeDashboard = ({ activeMenu, currentUser, attendance, leaves, setLeaves, payrolls, kpiData, users, setUsers }) => {
+  const [leaveForm, setLeaveForm] = useState({ type: 'Sakit', reason: '', doc: null });
+
+  const handleApplyLeave = (e) => {
+    e.preventDefault();
+    const newLeave = {
+      id: Math.random(),
+      username: currentUser.username,
+      date: new Date().toISOString().split('T')[0],
+      status: 'Pending',
+      ...leaveForm
+    };
+    setLeaves([...leaves, newLeave]);
+    alert("Permohonan izin dikirim!");
+    setLeaveForm({ type: 'Sakit', reason: '', doc: null });
+  };
+
+  if (activeMenu === 'dashboard') return (
+    <div className="space-y-6">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-6 rounded-xl shadow-lg">
+        <h2 className="text-2xl font-bold">Halo, {currentUser.name}</h2>
+        <p className="opacity-90">{currentUser.jabatan} - {currentUser.divisi}</p>
+        <div className="mt-4 flex gap-4 text-sm">
+           <div className="bg-white/20 px-3 py-1 rounded">Masuk: 08:00</div>
+           <div className="bg-white/20 px-3 py-1 rounded">Kontrak s/d: {currentUser.contractEnd || 'Tetap'}</div>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white p-6 rounded-xl shadow">
+           <h3 className="font-bold mb-4 flex items-center gap-2"><Clock size={18}/> Absensi Terakhir</h3>
+           {attendance.filter(a => a.username === currentUser.username).slice(0, 3).map((a, i) => (
+             <div key={i} className="flex justify-between border-b py-2 text-sm">
+               <span>{a.date}</span>
+               <span className="font-bold text-green-600">{a.timeIn} - {a.timeOut}</span>
+             </div>
+           ))}
+        </div>
+        <div className="bg-white p-6 rounded-xl shadow">
+           <h3 className="font-bold mb-4 flex items-center gap-2"><CheckSquare size={18}/> KPI Summary</h3>
+           {kpiData.filter(k => k.username === currentUser.username).map((k, i) => (
+             <div key={i} className="p-3 bg-blue-50 rounded">
+               <div className="flex justify-between">
+                 <span className="font-bold">Periode: {k.period}</span>
+                 <span className="bg-blue-600 text-white px-2 rounded">{k.score}</span>
+               </div>
+               <p className="text-sm text-gray-600 mt-2">{k.note}</p>
+             </div>
+           ))}
+           {kpiData.filter(k => k.username === currentUser.username).length === 0 && <p className="text-gray-400">Belum ada data KPI</p>}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (activeMenu === 'izin') return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="bg-white rounded-xl shadow p-6">
+        <h2 className="font-bold text-lg mb-4">Form Pengajuan Izin</h2>
+        <form onSubmit={handleApplyLeave} className="space-y-4">
+          <select className="w-full p-2 border rounded" onChange={e => setLeaveForm({...leaveForm, type: e.target.value})}>
+            <option value="Sakit">Sakit</option>
+            <option value="Cuti">Cuti</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+          <textarea required placeholder="Alasan" className="w-full p-2 border rounded h-24" onChange={e => setLeaveForm({...leaveForm, reason: e.target.value})}></textarea>
+          <div className="border border-dashed p-4 text-center rounded text-gray-500">
+            Upload Dokumen Pendukung (Simulasi)
+          </div>
+          <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Kirim Permohonan</button>
+        </form>
+      </div>
+      <div className="bg-white rounded-xl shadow p-6">
+        <h2 className="font-bold text-lg mb-4">Riwayat Izin</h2>
+        <div className="space-y-3">
+          {leaves.filter(l => l.username === currentUser.username).map((l, i) => (
+            <div key={i} className="border p-3 rounded bg-gray-50">
+              <div className="flex justify-between">
+                <span className="font-bold">{l.type}</span>
+                <span className={`text-xs px-2 py-1 rounded ${l.status === 'Pending' ? 'bg-yellow-200' : l.status === 'Diterima' ? 'bg-green-200' : 'bg-red-200'}`}>{l.status}</span>
+              </div>
+              <p className="text-xs text-gray-500">{l.date}</p>
+              <p className="text-sm mt-1">{l.reason}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (activeMenu === 'slip') return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <h2 className="font-bold text-xl mb-6">Slip Gaji</h2>
+      {payrolls.filter(p => p.username === currentUser.username).map((p, i) => (
+         <div key={i} className="border rounded-lg p-6 max-w-lg mx-auto bg-gray-50">
+           <div className="text-center border-b pb-4 mb-4">
+             <h3 className="font-bold text-lg">SLIP GAJI - {p.period}</h3>
+             <p>HHI Company</p>
+           </div>
+           <div className="space-y-2 text-sm">
+             <div className="flex justify-between"><span>Gaji Pokok</span><span>Rp {p.basic.toLocaleString()}</span></div>
+             <div className="flex justify-between text-green-600"><span>Tunjangan</span><span>+ Rp {p.allowance.toLocaleString()}</span></div>
+             <div className="flex justify-between text-red-600"><span>Potongan</span><span>- Rp {p.deduction.toLocaleString()}</span></div>
+             <div className="border-t pt-2 mt-2 flex justify-between font-bold text-lg">
+               <span>Total Diterima</span>
+               <span>Rp {p.total.toLocaleString()}</span>
+             </div>
+           </div>
+           <button className="mt-6 w-full bg-gray-800 text-white py-2 rounded flex items-center justify-center gap-2">
+             <Download size={16} /> Download PDF
+           </button>
+         </div>
+      ))}
+    </div>
+  );
+
+  if (activeMenu === 'setting') return (
+    <div className="bg-white rounded-xl shadow p-6 max-w-xl">
+      <h2 className="font-bold text-xl mb-6">Edit Profil</h2>
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm text-gray-600">Nama</label>
+          <input type="text" value={currentUser.name} readOnly className="w-full p-2 bg-gray-100 rounded border" />
+        </div>
+        <div>
+          <label className="block text-sm text-gray-600">Password Baru</label>
+          <input type="password" placeholder="******" className="w-full p-2 border rounded" />
+        </div>
+        <button onClick={() => alert('Profil Diupdate')} className="bg-blue-600 text-white px-4 py-2 rounded">Simpan Perubahan</button>
+      </div>
+    </div>
+  );
+
+  return <div className="p-4 text-gray-500">Menu sedang dikembangkan...</div>;
+};
+
+// 3. APPLICANT (PELAMAR) DASHBOARD LOGIC
+const ApplicantDashboard = ({ activeMenu, currentUser, vacancies, users, setUsers }) => {
+  const [editForm, setEditForm] = useState(currentUser);
+
+  const updateProfile = (e) => {
+    e.preventDefault();
+    const updatedUsers = users.map(u => u.id === currentUser.id ? editForm : u);
+    setUsers(updatedUsers);
+    alert("Profil Berhasil Diupdate!");
+  };
+
+  if (activeMenu === 'dashboard') return (
+    <div className="space-y-6">
+       <div className="bg-blue-50 p-6 rounded-xl border border-blue-100">
+         <h2 className="text-xl font-bold text-blue-900 mb-2">Selamat Datang, {currentUser.name}</h2>
+         <p className="text-blue-700">Silakan lengkapi profil Anda sebelum melamar lowongan.</p>
+       </div>
+
+       <div>
+         <h3 className="font-bold text-lg mb-4">Lowongan Tersedia</h3>
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+           {vacancies.map(job => (
+             <div key={job.id} className="bg-white p-5 rounded-lg shadow hover:shadow-md transition-shadow border">
+               <div className="flex justify-between items-start">
+                 <div>
+                    <h4 className="font-bold text-lg text-gray-800">{job.title}</h4>
+                    <p className="text-sm text-blue-600 font-medium mb-2">{job.department}</p>
+                 </div>
+                 <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Aktif</span>
+               </div>
+               <p className="text-sm text-gray-600 mb-4">{job.description}</p>
+               <button onClick={() => alert('Lamaran Terkirim!')} className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Lamar Sekarang</button>
+             </div>
+           ))}
+         </div>
+       </div>
+    </div>
+  );
+
+  if (activeMenu === 'profil') return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <h2 className="font-bold text-xl mb-6 flex items-center gap-2"><Edit size={20}/> Edit Profil Pelamar</h2>
+      <form onSubmit={updateProfile} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="text-sm font-semibold">Nama Lengkap</label>
+          <input className="w-full border p-2 rounded mt-1" value={editForm.name} onChange={e => setEditForm({...editForm, name: e.target.value})} />
+        </div>
+        <div>
+          <label className="text-sm font-semibold">Email</label>
+          <input className="w-full border p-2 rounded mt-1" value={editForm.email || ''} onChange={e => setEditForm({...editForm, email: e.target.value})} />
+        </div>
+        <div>
+          <label className="text-sm font-semibold">No Handphone</label>
+          <input className="w-full border p-2 rounded mt-1" value={editForm.phone || ''} onChange={e => setEditForm({...editForm, phone: e.target.value})} />
+        </div>
+        <div>
+          <label className="text-sm font-semibold">Pendidikan</label>
+          <input className="w-full border p-2 rounded mt-1" value={editForm.education || ''} onChange={e => setEditForm({...editForm, education: e.target.value})} />
+        </div>
+        <div className="md:col-span-2">
+          <label className="text-sm font-semibold">Alamat</label>
+          <textarea className="w-full border p-2 rounded mt-1" value={editForm.address || ''} onChange={e => setEditForm({...editForm, address: e.target.value})} />
+        </div>
+        <div className="md:col-span-2">
+          <label className="text-sm font-semibold">Pengalaman Kerja</label>
+          <textarea className="w-full border p-2 rounded mt-1 h-32" value={editForm.experience || ''} onChange={e => setEditForm({...editForm, experience: e.target.value})} />
+        </div>
+        <div className="md:col-span-2">
+           <button type="submit" className="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">Simpan Profil</button>
+        </div>
+      </form>
+    </div>
+  );
+
+  return null;
+};
